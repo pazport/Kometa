@@ -46,6 +46,41 @@ class TestConvert:
         assert adapter.get_id(item, library) == ("movie", [1049471], ["tt23724682"])
         adapter.cache.update_guid_map.assert_called_once_with(item.guid, "1049471", "tt23724682", None, "movie")
 
+    @pytest.mark.parametrize(
+        "guid",
+        ["tv.plex.agents.custom.mediameta.movies://movie/movie-123", "tv.plex.agents.custom.mediameta.tv://show/show-9", "tv.plex.agents.custom.mediameta://movie/movie-1"],
+    )
+    def test_scan_custom_provider_guid_reads_like_plex_agent(self, adapter, guid):
+        assert adapter.scan_guid(guid)[0] == "plex"
+
+    def test_custom_provider_movie_maps_from_guid_tags(self, adapter, monkeypatch):
+        from types import SimpleNamespace
+
+        import modules.convert as convert_module
+
+        monkeypatch.setattr(convert_module, "logger", MagicMock())
+        adapter.cache.query_guid_map.return_value = (None, None, None, None)
+        guids = [SimpleNamespace(id="imdb://tt0113277"), SimpleNamespace(id="tmdb://949")]
+        item = SimpleNamespace(guid="tv.plex.agents.custom.mediameta.movies://movie/movie-12", guids=guids, ratingKey=7, title="Heat")
+        library = SimpleNamespace(is_movie=True, is_show=False, is_other=False)
+
+        assert adapter.get_id(item, library) == ("movie", [949], ["tt0113277"])
+        adapter.cache.update_guid_map.assert_called_once_with(item.guid, "949", "tt0113277", None, "movie")
+
+    def test_custom_provider_show_maps_tvdb_from_guid_tags(self, adapter, monkeypatch):
+        from types import SimpleNamespace
+
+        import modules.convert as convert_module
+
+        monkeypatch.setattr(convert_module, "logger", MagicMock())
+        adapter.cache.query_guid_map.return_value = (None, None, None, None)
+        guids = [SimpleNamespace(id="tvdb://79126"), SimpleNamespace(id="imdb://tt0306414"), SimpleNamespace(id="tmdb://1438")]
+        item = SimpleNamespace(guid="tv.plex.agents.custom.mediameta.tv://show/show-4", guids=guids, ratingKey=8, title="The Wire")
+        library = SimpleNamespace(is_movie=False, is_show=True, is_other=False)
+
+        media_type, ids, imdb = adapter.get_id(item, library)
+        assert (media_type, ids) == ("show", [79126])
+
     def test_imdb_to_tmdb_cache_hit(self, adapter):
         adapter.cache.query_imdb_to_tmdb_map.return_value = (550, False, None)
         tmdb_id, _ = adapter.imdb_to_tmdb("tt123", fail=False)

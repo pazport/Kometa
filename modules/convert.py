@@ -295,6 +295,12 @@ class Convert:
 
     def scan_guid(self, guid_str):
         guid = urlparse(guid_str)
+        # Plex custom metadata providers (Plex Media Server 1.43+, for example
+        # MediaMeta's tv.plex.agents.custom.mediameta.movies) put their own ID
+        # in the item GUID and the TMDb/IMDb/TVDb IDs in the item's Guid tags,
+        # like the Plex agents do, so they are read the same way.
+        if guid.scheme.startswith("tv.plex.agents.custom."):
+            return "plex", guid.netloc
         if guid.scheme == "tv.plex.agents.nfo.movie" and guid.netloc == "movie":
             tmdb_match = re.fullmatch(r"/tmdb_([0-9]+)", guid.path)
             if tmdb_match and int(tmdb_match.group(1)) > 0:

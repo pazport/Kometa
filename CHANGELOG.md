@@ -7,6 +7,10 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Libraries that use a Plex custom metadata provider (Plex Media Server 1.43+, agent IDs starting `tv.plex.agents.custom.`, such as MediaMeta) are now mapped to TMDb/IMDb/TVDb IDs from each item's Guid tags, like the Plex agents. Previously every item failed with `Agent ... not supported`.
+
 ## [v2.5.5] - 2026-11-11
 
 ### Removed
